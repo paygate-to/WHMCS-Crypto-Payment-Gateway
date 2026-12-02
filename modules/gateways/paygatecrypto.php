@@ -37,6 +37,16 @@ function paygatecrypto_MetaData()
  * field per coin is generated dynamically from the live PayGate coin list,
  * with the coin's icon shown beside it. Fill a wallet to accept that coin.
  */
+/**
+ * Settings check: an API endpoint of your own is required (the shared api.paygate.to no longer accepts store payments).
+ */
+function paygatecrypto_config_validate($params)
+{
+    if (pgc_api_base(isset($params['api_domain']) ? $params['api_domain'] : '') === '') {
+        throw new \WHMCS\Exception\Module\InvalidConfiguration('API Domain is required: enter your free dedicated API endpoint (api-yourshop-….paygate.to) or your own API domain. The shared api.paygate.to is no longer accepted.');
+    }
+}
+
 function paygatecrypto_config()
 {
     $fields = array(
@@ -73,18 +83,21 @@ function paygatecrypto_config()
             'Type'         => 'text',
             'Size'         => '60',
             'Default'      => '',
-            'Description'  => 'Your dedicated API endpoint from <a href="https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint" target="_blank" rel="noopener">paygate.to</a>, e.g. api-yourshop-1a2b&hellip;.paygate.to. Leave empty to use the shared api.paygate.to.',
+            'Description'  => 'Required. Your free dedicated API endpoint from <a href="https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint" target="_blank" rel="noopener">paygate.to</a>, e.g. api-yourshop-1a2b&hellip;.paygate.to, or your own API domain. The shared api.paygate.to is no longer accepted.',
         ),
     );
 
-    // Dynamic per-coin payout wallet fields.
-    $map = pgc_coin_map();
+    // Dynamic per-coin payout wallet fields, listed from the coins your API endpoint serves.
+    $apiBase = pgc_api_base(pgc_gateway_setting('paygatecrypto', 'api_domain'));
+    $map     = pgc_coin_map(false, $apiBase);
 
     if (empty($map)) {
         $fields['coinlist_error'] = array(
             'FriendlyName' => 'Coin list',
             'Type'         => 'text',
-            'Description'  => 'Could not fetch the coin list from PayGate right now. Save and reload this page, or check your server\'s outbound HTTPS connection to api.paygate.to.',
+            'Description'  => $apiBase === ''
+                ? 'Enter your API Domain above and save to load the coin list.'
+                : 'Could not fetch the coin list from PayGate right now. Save and reload this page, or check your server\'s outbound HTTPS connection to your API Domain.',
         );
         return $fields;
     }
@@ -121,7 +134,7 @@ function paygatecrypto_activate()
 function paygatecrypto_enabled_coins($params, $map = null)
 {
     if ($map === null) {
-        $map = pgc_coin_map();
+        $map = pgc_coin_map(false, pgc_api_base(isset($params['api_domain']) ? $params['api_domain'] : ''));
     }
     $out = array();
     foreach ($map as $coinId => $coin) {
@@ -140,7 +153,7 @@ function paygatecrypto_enabled_coins($params, $map = null)
  * single coin. Returns an array with keys: address, display_total, qr — or an
  * array with an 'error' key on failure.
  */
-function paygatecrypto_generate($coin, $amount, $currency, $feesOn, $callbackUrl, $apiBase = PGC_API_BASE)
+function paygatecrypto_generate($coin, $amount, $currency, $feesOn, $callbackUrl, $apiBase)
 {
     $path = $coin['path'];
 
@@ -258,7 +271,7 @@ function paygatecrypto_render_selector($description, $coins, $invoiceLink)
  * Render the QR / address block for the coin already stored on the invoice.
  * Re-fetches the QR (cheap) rather than storing a large base64 blob.
  */
-function paygatecrypto_render_stored($payload, $invoiceLink, $apiBase = PGC_API_BASE)
+function paygatecrypto_render_stored($payload, $invoiceLink, $apiBase)
 {
     $qr    = pgc_get_json($apiBase . pgc_coin_path($payload['coin']) . '/qrcode.php?address=' . urlencode($payload['pay_to_address']));
     $qrB64 = ($qr && isset($qr['qr_code'])) ? $qr['qr_code'] : '';
@@ -286,6 +299,9 @@ function paygatecrypto_link($params)
     $tolerance   = $params['underpaid_tolerance'];
     $description = pgc_gateway_setting('paygatecrypto', 'description');
     $apiBase     = pgc_api_base(isset($params['api_domain']) ? $params['api_domain'] : '');
+    if ($apiBase === '') {
+        return 'This payment method is not set up yet. Please choose another payment method or contact us.';
+    }
 
     $map     = pgc_coin_map(false, $apiBase);
     $enabled = paygatecrypto_enabled_coins($params, $map);

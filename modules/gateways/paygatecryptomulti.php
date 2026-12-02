@@ -25,6 +25,20 @@ function paygatecryptomulti_MetaData()
     );
 }
 
+/**
+ * Settings check: your own checkout domain and an API endpoint of your own are required
+ * (the shared PayGate addresses no longer accept store payments).
+ */
+function paygatecryptomulti_config_validate($params)
+{
+    if (pgc_checkout_host(isset($params['custom_domain']) ? $params['custom_domain'] : '') === '') {
+        throw new \WHMCS\Exception\Module\InvalidConfiguration('Custom Domain is required: enter your own checkout domain, for example checkout.yourdomain.com. PayGate addresses such as checkout.paygate.to are no longer accepted.');
+    }
+    if (pgc_api_base(isset($params['api_domain']) ? $params['api_domain'] : '') === '') {
+        throw new \WHMCS\Exception\Module\InvalidConfiguration('API Domain is required: enter your free dedicated API endpoint (api-yourshop-….paygate.to) or your own API domain. The shared api.paygate.to is no longer accepted.');
+    }
+}
+
 function paygatecryptomulti_config()
 {
     return array(
@@ -43,15 +57,15 @@ function paygatecryptomulti_config()
         'custom_domain' => array(
             'FriendlyName' => 'Custom Domain',
             'Type'         => 'text',
-            'Default'      => 'checkout.paygate.sbs',
-            'Description'  => 'Hosted checkout domain. Follow the PayGate custom domain guide to use your own domain.',
+            'Default'      => '',
+            'Description'  => 'Required. Your own hosted checkout domain, for example checkout.yourdomain.com, connected with the <a href="https://paygate.to/white-label-api-custom-domain-guide/" target="_blank" rel="noopener">custom domain guide</a>. PayGate addresses such as checkout.paygate.to are no longer accepted.',
         ),
         'api_domain' => array(
             'FriendlyName' => 'API Domain',
             'Type'         => 'text',
             'Size'         => '60',
             'Default'      => '',
-            'Description'  => 'Your dedicated API endpoint from <a href="https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint" target="_blank" rel="noopener">paygate.to</a>, e.g. api-yourshop-1a2b&hellip;.paygate.to. Leave empty to use the shared api.paygate.to.',
+            'Description'  => 'Required. Your free dedicated API endpoint from <a href="https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint" target="_blank" rel="noopener">paygate.to</a>, e.g. api-yourshop-1a2b&hellip;.paygate.to, or your own API domain. The shared api.paygate.to is no longer accepted.',
         ),
         'wallet_evm' => array(
             'FriendlyName' => 'EVM Wallet Address',
@@ -151,9 +165,10 @@ function paygatecryptomulti_link($params)
     $systemUrl = rtrim($params['systemurl'], '/');
     $feesValue = (isset($params['blockchain_fees']) && $params['blockchain_fees'] === 'on') ? '1' : '0';
     $tolerance = $params['underpaid_tolerance'];
-    $domain    = rtrim(str_replace(array('https://', 'http://'), '', $params['custom_domain']), '/');
-    if ($domain === '') {
-        $domain = 'checkout.paygate.sbs';
+    $domain    = pgc_checkout_host(isset($params['custom_domain']) ? $params['custom_domain'] : '');
+    $apiBase   = pgc_api_base(isset($params['api_domain']) ? $params['api_domain'] : '');
+    if ($domain === '' || $apiBase === '') {
+        return 'This payment method is not set up yet. Please choose another payment method or contact us.';
     }
 
     // Reuse an existing hosted session for this invoice if one was created.
@@ -186,8 +201,7 @@ function paygatecryptomulti_link($params)
             }
         }
 
-        $apiBase = pgc_api_base(isset($params['api_domain']) ? $params['api_domain'] : '');
-        $resp    = pgc_http_post_json($apiBase === PGC_API_BASE ? PGC_MULTI_WALLET_URL : $apiBase . 'multi-hosted-wallet.php', json_encode($payloadOut));
+        $resp    = pgc_http_post_json($apiBase . 'multi-hosted-wallet.php', json_encode($payloadOut));
         $dec  = $resp ? json_decode($resp, true) : null;
 
         if (!is_array($dec) || !isset($dec['payment_token'])) {
@@ -211,7 +225,7 @@ function paygatecryptomulti_link($params)
     }
 
     // Build the hosted checkout URL (with optional branding).
-    $url = 'https://' . $domain . '/crypto/hosted.php?payment_token=' . $paymentToken . '&add_fees=' . $feesValue;
+    $url = 'https://' . $domain . '/crypto/hosted.php?payment_token=' . $paymentToken . '&add_fees=' . $feesValue . '&domain=' . rawurlencode($domain);
     if (!empty($params['logo_url'])) {
         $url .= '&logo=' . urlencode($params['logo_url']);
     }

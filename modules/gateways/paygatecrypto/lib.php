@@ -11,30 +11,51 @@
  * WHMCS.
  */
 
-if (!defined('PGC_API_BASE')) {
-    define('PGC_API_BASE', 'https://api.paygate.to/crypto/');
-}
-if (!defined('PGC_COIN_INFO_URL')) {
-    define('PGC_COIN_INFO_URL', PGC_API_BASE . 'info.php');
-}
-if (!defined('PGC_MULTI_WALLET_URL')) {
-    define('PGC_MULTI_WALLET_URL', PGC_API_BASE . 'multi-hosted-wallet.php');
-}
 if (!defined('PGC_COINMAP_TTL')) {
     define('PGC_COINMAP_TTL', 3600); // seconds
 }
 
 /**
- * API base for a gateway's "API Domain" setting: your dedicated PayGate API
- * endpoint (e.g. api-yourshop-....paygate.to), or PGC_API_BASE when it is empty.
+ * A domain setting reduced to a lowercase host ('' when empty or not a valid host name).
+ */
+function pgc_clean_host($value)
+{
+    $host = strtolower(trim((string) $value));
+    $host = (string) preg_replace('#^[a-z][a-z0-9+.-]*://#', '', $host);
+    $host = rtrim((string) strtok($host . '/', '/'), '.');
+    return preg_match('/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/', $host) ? $host : '';
+}
+
+/**
+ * Whether a host belongs to PayGate itself (paygate.to / paygate.sbs and their subdomains).
+ */
+function pgc_is_paygate_host($host)
+{
+    return $host === 'paygate.to' || $host === 'paygate.sbs' || (bool) preg_match('/\.paygate\.(to|sbs)$/', $host);
+}
+
+/**
+ * API base for a gateway's "API Domain" setting: your dedicated PayGate API endpoint
+ * (e.g. api-yourshop-....paygate.to) or your own API domain. The shared api.paygate.to
+ * no longer accepts store traffic: '' when the setting is empty, invalid or another PayGate address.
  */
 function pgc_api_base($apiDomain = '')
 {
-    $host = rtrim(str_replace(array('https://', 'http://'), '', trim((string) $apiDomain)), '/');
-    if ($host === '' || !preg_match('/^[A-Za-z0-9.-]+$/', $host)) {
-        return PGC_API_BASE;
+    $host = pgc_clean_host($apiDomain);
+    if ($host === '' || (pgc_is_paygate_host($host) && !preg_match('/^api-(?:[a-z0-9]{1,34}-)?[0-9a-f]{24}\.paygate\.to$/', $host))) {
+        return '';
     }
     return 'https://' . $host . '/crypto/';
+}
+
+/**
+ * Your own hosted checkout domain (Multicoin). PayGate addresses such as checkout.paygate.to
+ * are not accepted: '' when not set up.
+ */
+function pgc_checkout_host($value)
+{
+    $host = pgc_clean_host($value);
+    return pgc_is_paygate_host($host) ? '' : $host;
 }
 
 /* -------------------------------------------------------------------------
@@ -150,7 +171,7 @@ function pgc_coinmap_cache_file()
  * bypass the cache (used right after the admin saves settings).
  *
  * @param bool   $force
- * @param string $apiBase Optional API base from pgc_api_base(); default PGC_COIN_INFO_URL.
+ * @param string $apiBase API base from pgc_api_base(); without one only the cached list is returned.
  * @return array
  */
 function pgc_coin_map($force = false, $apiBase = '')
@@ -167,7 +188,7 @@ function pgc_coin_map($force = false, $apiBase = '')
         }
     }
 
-    $data = pgc_get_json(($apiBase !== '' && $apiBase !== PGC_API_BASE) ? $apiBase . 'info.php' : PGC_COIN_INFO_URL, 15);
+    $data = ($apiBase !== '') ? pgc_get_json($apiBase . 'info.php', 15) : null;
 
     if (!is_array($data)) {
         // Fall back to any stale cache so checkout keeps working.

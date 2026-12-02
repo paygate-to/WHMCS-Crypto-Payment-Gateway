@@ -13,7 +13,7 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
 - Payment confirmations signed by PayGate.to and verified by the module: orders are marked paid by themselves.
 - Choose who pays the blockchain fee: you or the customer.
 - If a customer sends the wrong token or uses the wrong network, supported tokens are still forwarded to you automatically. In Individual Coins mode the invoice is then not marked paid automatically: check it and mark it paid yourself.
-- Works with your own checkout domain and a free dedicated API endpoint ([custom domain guide](https://paygate.to/white-label-api-custom-domain-guide/)).
+- Requires a free dedicated API endpoint, plus your own checkout domain for the all-coins gateway ([custom domain guide](https://paygate.to/white-label-api-custom-domain-guide/)). The shared api.paygate.to and checkout.paygate.to no longer accept store payments.
 - Fees: **1% flat rate + blockchain fees**.
 
 📘 **Step-by-step guide:** [https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/whmcs/](https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/whmcs/)
@@ -46,7 +46,7 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
    ```
 
 4. **Activate**: open **Configuration › System Settings › Payment Gateways** and click **Visit Apps & Integrations**. Search for `paygate`, click **PayGate.to Crypto Coins** (Individual Coins) and/or **PayGate.to Multicoin**, then **Activate**. In older WHMCS versions use the **All Payment Gateways** tab on the same page (WHMCS 7: **Setup › Payments › Payment Gateways**), where older module versions are listed as **Crypto Payment Gateway (Individual Coins)** and **Crypto Payment Gateway (Multicoin / Multi Mode)**.
-5. **Individual Coins**: the settings show one wallet field per coin, loaded live from PayGate.to. Fill in a wallet for every coin you want (Bitcoin, Solana, Monero, Zcash, USDT…) and leave the others blank. Also set **Underpaid Tolerance** (1% default) and **Customer pays blockchain fees** (off by default). **Display Name** ("Cryptocurrency" on new installs) is what clients see, and **Description** is shown on the invoice above the coin list. Save.
+5. **Individual Coins**: first enter your **API Domain** (required: your free [dedicated API endpoint](https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint) or your own API domain) and save. The settings then show one wallet field per coin, loaded live from your API endpoint. Fill in a wallet for every coin you want (Bitcoin, Solana, Monero, Zcash, USDT…) and leave the others blank. Also set **Underpaid Tolerance** (1% default) and **Customer pays blockchain fees** (off by default). **Display Name** ("Cryptocurrency" on new installs) is what clients see, and **Description** is shown on the invoice above the coin list. Save.
 6. **Multicoin (optional)**: fill in one wallet per network:
 
    | Field | Accepts |
@@ -59,7 +59,7 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
    | BCH, LTC, DOGE, TRC20 (Tron/USDT), TON | One field each |
    | XRP Wallet Address (XRP Ledger) | XRP: `r…`, `r…?dt=TAG` with a destination tag, or an X-address |
 
-   Optional: **Custom Domain** (default `checkout.paygate.sbs`), **Custom Logo URL** and colours for the hosted page. New installs show this gateway to clients as "Cryptocurrency (all coins)".
+   Required: **Custom Domain** (your own checkout domain, e.g. `checkout.yourdomain.com`) and **API Domain** (your dedicated API endpoint or your own API domain). Optional: **Custom Logo URL** and colours for the hosted page. New installs show this gateway to clients as "Cryptocurrency (all coins)".
 7. **Test** with an invoice. Individual Coins: the client picks a coin and sees the QR code, amount and address on the invoice. Multicoin: the client clicks **Pay with cryptocurrency** (after placing an order, clients are sent straight to the hosted page). When the payment is confirmed the crypto is forwarded to your wallet and the invoice is marked **Paid**, with a Ledger reference starting with `pgc_` (Individual Coins) or `pgcmulti_` (Multicoin). See also **Billing › Gateway Log**.
 
    ![A WHMCS invoice with the QR code for USDC on Polygon](screenshots/invoice.png)
@@ -72,7 +72,7 @@ The module keeps the payment details of each invoice in its own table in the WHM
 
 ## Troubleshooting
 
-- **"Coin list" error in the settings**: allow outbound HTTPS from your server to `api.paygate.to`.
+- **"Coin list" error in the settings**: enter your API Domain and save, and allow outbound HTTPS from your server to it.
 - **"No cryptocurrencies are currently available"**: fill in at least one coin wallet.
 - **Deactivate does nothing (WHMCS 9)**: versions before November 2026 could not be deactivated. Upload the latest `modules` folder and try again.
 - **Invoice stays Unpaid**: check the System URL and that `/modules/gateways/callback/` is reachable; look for "Underpaid" in the Gateway Log. See [WHMCS troubleshooting](https://paygate.to/whmcs-payment-gateway-troubleshooting/).
