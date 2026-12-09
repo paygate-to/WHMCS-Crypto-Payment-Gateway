@@ -19,7 +19,7 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
 
 📘 **Step-by-step guide:** [https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/whmcs/](https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/whmcs/)
 
-![Individual Coins settings in WHMCS](screenshots/settings.png)
+![Individual Coins settings in WHMCS: the required API Domain, then one wallet field per coin](screenshots/settings.png)
 
 ## Requirements
 
@@ -27,6 +27,7 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
 - PHP with cURL and OpenSSL, and outbound HTTPS from your server (the coin list is loaded live)
 - Your WHMCS **System URL** set to your public https address
 - A wallet address for each coin you want to accept
+- A free [dedicated API endpoint](https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint), plus your own checkout domain (or the free `workers.dev` address of a Cloudflare worker) for the hosted multi-coin page ([custom domain guide](https://paygate.to/white-label-api-custom-domain-guide/), [no-domain setup](https://paygate.to/white-label-api-custom-domain-guide/#no-domain)).
 
 ## Installation
 
@@ -48,7 +49,7 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
 
 4. **Activate**: open **Configuration › System Settings › Payment Gateways** and click **Visit Apps & Integrations**. Search for `paygate`, click **PayGate.to Crypto Coins** (Individual Coins) and/or **PayGate.to Multicoin**, then **Activate**. In older WHMCS versions use the **All Payment Gateways** tab on the same page (WHMCS 7: **Setup › Payments › Payment Gateways**), where older module versions are listed as **Crypto Payment Gateway (Individual Coins)** and **Crypto Payment Gateway (Multicoin / Multi Mode)**.
 5. **Individual Coins**: first enter your **API Domain** (required: your free [dedicated API endpoint](https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint) or your own API domain) and save. The settings then show one wallet field per coin, loaded live from your API endpoint. Fill in a wallet for every coin you want (Bitcoin, Solana, Monero, Zcash, USDT…) and leave the others blank. Also set **Underpaid Tolerance** (1% default) and **Customer pays blockchain fees** (off by default). **Display Name** ("Cryptocurrency" on new installs) is what clients see, and **Description** is shown on the invoice above the coin list. Save.
-6. **Multicoin (optional)**: fill in one wallet per network:
+6. **Multicoin (optional)**: enter your own checkout domain in **Custom Domain** and your endpoint in **API Domain**, then fill in one wallet per network:
 
    | Field | Accepts |
    |---|---|
