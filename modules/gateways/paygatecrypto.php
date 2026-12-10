@@ -52,7 +52,7 @@ function paygatecrypto_config()
     $fields = array(
         'FriendlyName' => array(
             'Type'  => 'System',
-            'Value' => 'Cryptocurrency',
+            'Value' => 'PayGate.to Crypto Coins',
         ),
         'description' => array(
             'FriendlyName' => 'Description',

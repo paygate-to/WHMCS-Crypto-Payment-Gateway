@@ -44,7 +44,7 @@ function paygatecryptomulti_config()
     return array(
         'FriendlyName' => array(
             'Type'  => 'System',
-            'Value' => 'Cryptocurrency (all coins)',
+            'Value' => 'PayGate.to Multicoin',
         ),
         'description' => array(
             'FriendlyName' => 'Description',
