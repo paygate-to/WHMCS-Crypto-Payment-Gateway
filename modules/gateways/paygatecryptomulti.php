@@ -170,10 +170,14 @@ function paygatecryptomulti_link($params)
     if ($domain === '' || $apiBase === '') {
         return 'This payment method is not set up yet. Please choose another payment method or contact us.';
     }
+    if ((float) $amount <= 0) {
+        return 'This invoice has nothing to pay.';
+    }
 
-    // Reuse an existing hosted session for this invoice if one was created.
+    // Reuse an existing hosted session for this invoice while it still asks for the same amount.
     $payload = pgc_read_invoice_payload($invoiceId);
-    if (!$payload || !isset($payload['v']) || $payload['v'] !== 'multi' || empty($payload['payment_token'])) {
+    if (!$payload || !isset($payload['v']) || $payload['v'] !== 'multi' || empty($payload['payment_token'])
+        || !pgc_payload_matches($payload, $amount, $currency)) {
         $nonce = pgc_make_nonce();
         $sig   = pgc_sign($invoiceId, $nonce);
         $callbackUrl = $systemUrl . '/modules/gateways/callback/paygatecryptomulti.php?invoice_id=' . urlencode($invoiceId) . '&sig=' . $sig;

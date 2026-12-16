@@ -23,11 +23,17 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
 
 ## Requirements
 
-- WHMCS with admin access, and FTP/SFTP or your hosting File Manager. Tested on WHMCS 9.1.
+- WHMCS **8.13.9, 9.0.11, 9.1.3 or later** with admin access, and FTP/SFTP or your hosting File Manager. Tested on WHMCS 9.1.3 and 8.13.9.
 - PHP with cURL and OpenSSL, and outbound HTTPS from your server (the coin list is loaded live)
 - Your WHMCS **System URL** set to your public https address
 - A wallet address for each coin you want to accept
 - A free [dedicated API endpoint](https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint), plus your own checkout domain (or the free `workers.dev` address of a Cloudflare worker) for the hosted multi-coin page ([custom domain guide](https://paygate.to/white-label-api-custom-domain-guide/), [no-domain setup](https://paygate.to/white-label-api-custom-domain-guide/#no-domain)).
+
+### WHMCS security update (December 2026)
+
+WHMCS 8.13.0 to 8.13.8, 9.0 to 9.0.10 and 9.1.0 to 9.1.2 have a critical bug (CVE-2026-138269) that can mark invoices as paid without a payment. It is in WHMCS itself, not in payment modules. Update to **8.13.9, 9.0.11, 9.1.3 or later** (Utilities › Update WHMCS); versions older than 8.13 get no fix, so upgrade. Then check recent orders and invoices for a $0.00 or negative total, or an invoice marked Paid with no payment transaction. See the [WHMCS advisory](https://help.whmcs.com/m/125386/l/2159363-whmcs-security-update-2026-12-14).
+
+Since December 2026 this module also never marks an invoice paid when its total or balance is $0.00 or less. If the invoice grows after the client was shown the amount (for example a late fee), the payment is recorded for the amount shown and the rest stays due.
 
 ## Installation
 
@@ -77,6 +83,6 @@ The module keeps the payment details of each invoice in its own table in the WHM
 - **"Coin list" error in the settings**: enter your API Domain and save, and allow outbound HTTPS from your server to it.
 - **"No cryptocurrencies are currently available"**: fill in at least one coin wallet.
 - **Deactivate does nothing (WHMCS 9)**: versions before November 2026 could not be deactivated. Upload the latest `modules` folder and try again.
-- **Invoice stays Unpaid**: check the System URL and that `/modules/gateways/callback/` is reachable; look for "Underpaid" in the Gateway Log. See [WHMCS troubleshooting](https://paygate.to/whmcs-payment-gateway-troubleshooting/).
+- **Invoice stays Unpaid**: check the System URL and that `/modules/gateways/callback/` is reachable; look for "Underpaid" or "Rejected" in the Gateway Log. See [WHMCS troubleshooting](https://paygate.to/whmcs-payment-gateway-troubleshooting/).
 
 Full product page: [https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/](https://paygate.to/crypto-payment-gateway-no-kyc-instant-payouts/) · Support: [Telegram](https://t.me/PayGate_to)

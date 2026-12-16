@@ -302,6 +302,9 @@ function paygatecrypto_link($params)
     if ($apiBase === '') {
         return 'This payment method is not set up yet. Please choose another payment method or contact us.';
     }
+    if ((float) $amount <= 0) {
+        return 'This invoice has nothing to pay.';
+    }
 
     $map     = pgc_coin_map(false, $apiBase);
     $enabled = paygatecrypto_enabled_coins($params, $map);
@@ -316,7 +319,9 @@ function paygatecrypto_link($params)
     $resetUrl = paygatecrypto_url_add($invoiceLink, 'pgc_reset=1');
 
     $payload    = pgc_read_invoice_payload($invoiceId);
-    $haveStored = ($payload && isset($payload['v']) && $payload['v'] === 'individual' && !empty($payload['pay_to_address']));
+    // A stored address is reused only while the invoice still asks for the same amount.
+    $haveStored = ($payload && isset($payload['v']) && $payload['v'] === 'individual' && !empty($payload['pay_to_address'])
+        && pgc_payload_matches($payload, $amount, $currency));
 
     // "Pay with a different coin" -> always show the selector.
     if ($reset) {

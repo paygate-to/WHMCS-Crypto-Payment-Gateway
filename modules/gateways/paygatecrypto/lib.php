@@ -448,6 +448,33 @@ function pgc_callback_base($gatewayModuleName)
 }
 
 /**
+ * Whether a stored payment request (coin address or hosted session) was made for the amount
+ * and currency the invoice still asks for. When the invoice changes (a late fee, an edit or a
+ * part payment) a fresh request is made, so the customer is never shown an old amount.
+ */
+function pgc_payload_matches($payload, $amount, $currency)
+{
+    return is_array($payload) && isset($payload['amount'], $payload['currency'])
+        && strtoupper((string) $payload['currency']) === strtoupper((string) $currency)
+        && abs((float) $payload['amount'] - (float) $amount) < 0.005;
+}
+
+/**
+ * What a confirmed payment pays on the invoice. Normally the whole balance (the tolerance and
+ * blockchain-fee settings allow small shortfalls). If the invoice grew after the customer was
+ * shown the amount, only that amount is recorded and the rest stays due. Returns '' for the
+ * whole balance, otherwise the amount to record.
+ */
+function pgc_amount_to_record($invoice, $payload)
+{
+    $balance  = isset($invoice['balance']) ? (float) $invoice['balance'] : (float) $invoice['total'];
+    $asked    = (float) $payload['amount'];
+    $currency = getCurrency(isset($invoice['userid']) ? $invoice['userid'] : 0);
+    $sameCurrency = isset($currency['code'], $payload['currency']) && strtoupper($currency['code']) === strtoupper((string) $payload['currency']);
+    return ($sameCurrency && $balance > $asked + 0.005) ? round($asked, 2) : '';
+}
+
+/**
  * Stop the callback with an HTTP status and a short plain-text reason.
  */
 function pgc_fail($status, $message)

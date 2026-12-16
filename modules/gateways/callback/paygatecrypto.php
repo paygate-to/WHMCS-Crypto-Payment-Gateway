@@ -76,6 +76,14 @@ if ($invoice['status'] === 'Paid') {
     exit;
 }
 
+// Never mark paid an invoice that has nothing to pay. WHMCS fixed a bug that produced invoices
+// with a $0.00 or negative total in 8.13.9, 9.0.11 and 9.1.3 (CVE-2026-138269).
+$invoiceBalance = isset($invoice['balance']) ? (float) $invoice['balance'] : (float) $invoice['total'];
+if ((float) $invoice['total'] <= 0 || $invoiceBalance <= 0 || (float) $payload['amount'] <= 0) {
+    logTransaction($gatewayParams['name'], $_GET, 'Rejected: invoice has nothing to pay (total ' . $invoice['total'] . ', balance ' . $invoiceBalance . ')');
+    pgc_fail(409, 'Error: invoice ' . $invoiceId . ' has nothing to pay, so it is not marked paid. Check this invoice in WHMCS.');
+}
+
 $expectedCoin = strtolower($payload['coin']);
 $currency     = isset($payload['currency']) ? $payload['currency'] : '';
 
@@ -118,8 +126,10 @@ if ($receivedFiat < $minRequired) {
 $transId = 'pgc_' . $paidCoin . '_' . $txidIn;
 checkCbTransID($transId);
 
-addInvoicePayment($invoiceId, $transId, '', '', $gatewayModuleName);
-logTransaction($gatewayParams['name'], $_GET, 'Successful');
+// The whole balance, or only the amount the customer was shown if the invoice grew since.
+$recordAmount = pgc_amount_to_record($invoice, $payload);
+addInvoicePayment($invoiceId, $transId, $recordAmount, '', $gatewayModuleName);
+logTransaction($gatewayParams['name'], $_GET, $recordAmount === '' ? 'Successful' : 'Successful (part payment of ' . $recordAmount . ': the invoice grew after the customer was shown the amount)');
 
 header('HTTP/1.1 200 OK');
 header('Content-Type: text/plain');
