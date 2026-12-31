@@ -23,7 +23,8 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
 
 ## Requirements
 
-- WHMCS **8.13.9, 9.0.11, 9.1.3 or later** with admin access, and FTP/SFTP or your hosting File Manager. Tested on WHMCS 9.1.3 and 8.13.9.
+- WHMCS **9.1.3 or later** (recommended), or 8.13.9 / 9.0.11, with admin access, and FTP/SFTP or your hosting File Manager. Tested on WHMCS 9.1.3 and 8.13.9. WHMCS 8.13 reaches end of life on **January 31, 2027**: after that it gets no security fixes, so plan your upgrade to the latest WHMCS 9 release.
+- **WHMCS 9.1 invoice immutability:** WHMCS 9.1 locks invoices once they leave Draft (**Invoice Immutability: Full compliance**, the default in General Settings › Invoices). The modules work with it: payments are recorded and invoices are marked paid as usual, and you can keep the default.
 - PHP with cURL and OpenSSL, and outbound HTTPS from your server (the coin list is loaded live)
 - Your WHMCS **System URL** set to your public https address
 - A wallet address for each coin you want to accept
@@ -31,7 +32,7 @@ No KYC crypto payment gateway solution for WHMCS. Accept crypto payments self ho
 
 ### WHMCS security update (December 2026)
 
-WHMCS 8.13.0 to 8.13.8, 9.0 to 9.0.10 and 9.1.0 to 9.1.2 have a critical bug (CVE-2026-138269) that can mark invoices as paid without a payment. It is in WHMCS itself, not in payment modules. Update to **8.13.9, 9.0.11, 9.1.3 or later** (Utilities › Update WHMCS); versions older than 8.13 get no fix, so upgrade. Then check recent orders and invoices for a $0.00 or negative total, or an invoice marked Paid with no payment transaction. See the [WHMCS advisory](https://help.whmcs.com/m/125386/l/2159363-whmcs-security-update-2026-12-14).
+WHMCS 8.13.0 to 8.13.8, 9.0 to 9.0.10 and 9.1.0 to 9.1.2 have a critical bug (CVE-2026-138269) that can mark invoices as paid without a payment. It is in WHMCS itself, not in payment modules. Update to **8.13.9, 9.0.11, 9.1.3 or later** (Utilities › Update WHMCS); versions older than 8.13 get no fix, so upgrade. WHMCS 8.13 reaches end of life on **January 31, 2027**: after that it gets no security fixes, so plan your upgrade to the latest WHMCS 9 release. Then check recent orders and invoices for a $0.00 or negative total, or an invoice marked Paid with no payment transaction. See the [WHMCS advisory](https://help.whmcs.com/m/125386/l/2159363-whmcs-security-update-2026-12-14).
 
 Since December 2026 this module also never marks an invoice paid when its total or balance is $0.00 or less. If the invoice grows after the client was shown the amount (for example a late fee), the payment is recorded for the amount shown and the rest stays due.
 
